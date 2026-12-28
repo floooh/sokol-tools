@@ -567,6 +567,7 @@ fn libTint(
 ) *Build.Step.Compile {
     const dir = prefix_path ++ "ext/tint-extract/src/tint/";
     const sources = [_][]const u8{
+        // sync-tint-sources:begin
         "api/common/vertex_pulling_config.cc",
         "api/tint.cc",
         "lang/core/access.cc",
@@ -987,6 +988,7 @@ fn libTint(
         "utils/text/styled_text_theme.cc",
         "utils/text/styled_text.cc",
         "utils/text/unicode.cc",
+        // sync-tint-sources:end
     };
     const incl_dirs = [_][]const u8{
         "ext/generated",

@@ -714,6 +714,7 @@ const spirv_cross_sources = [
 ]
 
 const tint_sources = [
+    // sync-tint-sources:begin
     'api/common/vertex_pulling_config.cc',
     'api/tint.cc',
     'lang/core/access.cc',
@@ -1134,4 +1135,5 @@ const tint_sources = [
     'utils/text/styled_text_theme.cc',
     'utils/text/styled_text.cc',
     'utils/text/unicode.cc',
+    // sync-tint-sources:end
 ];
