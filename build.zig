@@ -12,6 +12,11 @@ const spvcross_public_cpp_flags = [_][]const u8{};
 const tint_public_cpp_flags = [_][]const u8{
     "-DTINT_BUILD_SPV_READER",
     "-DTINT_BUILD_WGSL_WRITER",
+    // required by Dawn's src/utils headers in tint-extract, which also need
+    // either NDEBUG or DAWN_ENABLE_ASSERTS (Zig only defines NDEBUG in
+    // ReleaseFast and ReleaseSmall, DAWN_ENABLE_ASSERTS is allowed in all modes)
+    "-DDAWN_HAVE_UTILS_BUILD_CONFIG",
+    "-DDAWN_ENABLE_ASSERTS",
 };
 
 const shdc_incl_dirs = [_][]const u8{

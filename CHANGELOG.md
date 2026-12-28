@@ -1,6 +1,17 @@
 CHANGELOG
 =========
 
+### **28-Dec-2026**
+
+Tint (used for the SPIR-V to WGSL translation) has been updated to the latest
+version. Tint removed its old SPIR-V reader, so the generated WGSL code looks
+quite different now. Some shaders which failed to compile to WGSL before are
+working now (for instance with some of the new storage image formats).
+
+The Tint source lists in `fibs.ts` and `build.zig` are now updated by the new
+script `scripts/sync-tint-sources.py` from the `cc_sources.txt` file in the
+tint-extract submodule.
+
 ### **24-Nov-2026**
 
 Fixed a race condition when running multiple sokol-shdc instances in parallel
