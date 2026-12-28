@@ -29,7 +29,10 @@ const shdc_incl_dirs = [_][]const u8{
     "ext/glslang/glslang/Public",
     "ext/glslang/glslang/Include",
     "ext/glslang/SPIRV",
+    "ext/SPIRV-Tools",
     "ext/SPIRV-Tools/include",
+    "ext/SPIRV-Headers/include",
+    "ext/generated",
     "ext/tint-extract/include",
     "ext/tint-extract",
 };

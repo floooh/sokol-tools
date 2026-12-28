@@ -471,6 +471,7 @@ static SpirvcrossSource to_wgsl(const Input& inp, const SpirvBlob& blob, Slang::
     CompilerGLSL compiler_temp(blob.bytecode);
     fix_bind_slots(compiler_temp, blob.bindings, slang);
     wgsl_patch_bind_slots(compiler_temp, blob.bindings, patched_bytecode);
+    Spirv::wgsl_patch_multisampled_images(patched_bytecode);
     SpirvcrossSource res;
     res.snippet_index = blob.snippet_index;
     tint::wgsl::writer::Options wgsl_options;

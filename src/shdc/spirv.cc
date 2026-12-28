@@ -11,6 +11,8 @@
 #include "SPIRV/GlslangToSpv.h"
 #include "spirv-tools/libspirv.hpp"
 #include "spirv-tools/optimizer.hpp"
+#include "source/opt/build_module.h"
+#include "source/opt/ir_context.h"
 #include "util.h"
 
 namespace shdc {
@@ -312,6 +314,64 @@ bool Spirv::write_to_file(const Args& args, const Input& inp, Slang::Enum slang)
         }
     }
     return true;
+}
+
+// Work around a Tint crash with multisampled textures.
+//
+// For 'texelFetch(sampler2DMS(tex, smp), ...)', glslang combines the texture and
+// sampler (OpSampledImage), and then immediately extracts the texture again (OpImage).
+// Tint doesn't support OpSampledImage on multisampled textures, and stops with an
+// internal compiler error.
+//
+// The sampler isn't needed for a texelFetch, so this skips the round trip: whatever
+// used the extracted texture now uses the original texture directly, and the
+// instructions which are no longer needed are removed.
+//
+// NOTE: this isn't in spirvcross.cc next to wgsl_patch_bind_slots(), because the
+// SPIRV-Tools headers needed here can't be included together with SPIRV-Cross.
+void Spirv::wgsl_patch_multisampled_images(std::vector<uint32_t>& inout_bytecode) {
+    using namespace spvtools::opt;
+    std::unique_ptr<IRContext> ctx = spvtools::BuildModule(SPV_ENV_UNIVERSAL_1_2,
+        [](spv_message_level_t, const char*, const spv_position_t&, const char*) { },
+        inout_bytecode.data(), inout_bytecode.size());
+    if (!ctx) {
+        return;
+    }
+    analysis::DefUseManager* def_use = ctx->get_def_use_mgr();
+    std::vector<Instruction*> op_images;
+    ctx->module()->ForEachInst([&](Instruction* inst) {
+        if (inst->opcode() != spv::Op::OpImage) {
+            return;
+        }
+        const Instruction* sampled_image = def_use->GetDef(inst->GetSingleWordInOperand(0));
+        if (!sampled_image || (sampled_image->opcode() != spv::Op::OpSampledImage)) {
+            return;
+        }
+        const Instruction* image = def_use->GetDef(sampled_image->GetSingleWordInOperand(0));
+        const Instruction* image_type = image ? def_use->GetDef(image->type_id()) : nullptr;
+        // operand 4 of OpTypeImage is the 'multisampled' flag
+        if (image_type && (image_type->opcode() == spv::Op::OpTypeImage) && (image_type->GetSingleWordInOperand(4) == 1)) {
+            op_images.push_back(inst);
+        }
+    });
+    if (op_images.empty()) {
+        return;
+    }
+    for (Instruction* op_image: op_images) {
+        Instruction* sampled_image = def_use->GetDef(op_image->GetSingleWordInOperand(0));
+        ctx->ReplaceAllUsesWith(op_image->result_id(), sampled_image->GetSingleWordInOperand(0));
+        ctx->KillInst(op_image);
+        // only remove the combined image-sampler (and the sampler load) if nothing else uses it
+        if (def_use->NumUses(sampled_image) == 0) {
+            Instruction* sampler = def_use->GetDef(sampled_image->GetSingleWordInOperand(1));
+            ctx->KillInst(sampled_image);
+            if (sampler && (sampler->opcode() == spv::Op::OpLoad) && (def_use->NumUses(sampler) == 0)) {
+                ctx->KillInst(sampler);
+            }
+        }
+    }
+    inout_bytecode.clear();
+    ctx->module()->ToBinary(&inout_bytecode, false);
 }
 
 void Spirv::dump_debug(const Input& inp, ErrMsg::Format err_fmt) const {
