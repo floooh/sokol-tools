@@ -471,23 +471,18 @@ static SpirvcrossSource to_wgsl(const Input& inp, const SpirvBlob& blob, Slang::
     CompilerGLSL compiler_temp(blob.bytecode);
     fix_bind_slots(compiler_temp, blob.bindings, slang);
     wgsl_patch_bind_slots(compiler_temp, blob.bindings, patched_bytecode);
+    Spirv::wgsl_patch_multisampled_images(patched_bytecode);
     SpirvcrossSource res;
     res.snippet_index = blob.snippet_index;
-    tint::spirv::reader::Options spirv_options;
-    spirv_options.allow_non_uniform_derivatives = true; // FIXME? => this allow texture sample calls inside dynamic if blocks
-    spirv_options.allowed_features.features = { tint::wgsl::LanguageFeature::kReadonlyAndReadwriteStorageTextures };
-    tint::Program program = tint::spirv::reader::Read(patched_bytecode, spirv_options);
-    if (!program.Diagnostics().ContainsErrors()) {
-        const tint::wgsl::writer::Options wgsl_options;
-        tint::Result result = tint::wgsl::writer::Generate(program, wgsl_options);
-        if (result == tint::Success) {
-            res.source_code = result.Get().wgsl;
-            res.stage_refl = parse_reflection(inp, blob, snippet, res.error);
-        } else {
-            res.error = inp.error(blob.snippet_index, result.Failure().reason);
-        }
+    tint::wgsl::writer::Options wgsl_options;
+    wgsl_options.allow_non_uniform_derivatives = true; // FIXME? => this allow texture sample calls inside dynamic if blocks
+    wgsl_options.allowed_features = tint::wgsl::AllowedFeatures::Everything();
+    tint::Result<std::string> result = tint::SpirvToWgsl(patched_bytecode, wgsl_options);
+    if (result == tint::Success) {
+        res.source_code = result.Get();
+        res.stage_refl = parse_reflection(inp, blob, snippet, res.error);
     } else {
-        res.error = inp.error(blob.snippet_index, program.Diagnostics().Str());
+        res.error = inp.error(blob.snippet_index, result.Failure().reason);
     }
     res.valid = !res.error.valid();
     return res;

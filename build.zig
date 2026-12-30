@@ -12,6 +12,11 @@ const spvcross_public_cpp_flags = [_][]const u8{};
 const tint_public_cpp_flags = [_][]const u8{
     "-DTINT_BUILD_SPV_READER",
     "-DTINT_BUILD_WGSL_WRITER",
+    // required by Dawn's src/utils headers in tint-extract, which also need
+    // either NDEBUG or DAWN_ENABLE_ASSERTS (Zig only defines NDEBUG in
+    // ReleaseFast and ReleaseSmall, DAWN_ENABLE_ASSERTS is allowed in all modes)
+    "-DDAWN_HAVE_UTILS_BUILD_CONFIG",
+    "-DDAWN_ENABLE_ASSERTS",
 };
 
 const shdc_incl_dirs = [_][]const u8{
@@ -24,7 +29,10 @@ const shdc_incl_dirs = [_][]const u8{
     "ext/glslang/glslang/Public",
     "ext/glslang/glslang/Include",
     "ext/glslang/SPIRV",
+    "ext/SPIRV-Tools",
     "ext/SPIRV-Tools/include",
+    "ext/SPIRV-Headers/include",
+    "ext/generated",
     "ext/tint-extract/include",
     "ext/tint-extract",
 };
@@ -567,6 +575,7 @@ fn libTint(
 ) *Build.Step.Compile {
     const dir = prefix_path ++ "ext/tint-extract/src/tint/";
     const sources = [_][]const u8{
+        // sync-tint-sources:begin
         "api/common/vertex_pulling_config.cc",
         "api/tint.cc",
         "lang/core/access.cc",
@@ -987,6 +996,7 @@ fn libTint(
         "utils/text/styled_text_theme.cc",
         "utils/text/styled_text.cc",
         "utils/text/unicode.cc",
+        // sync-tint-sources:end
     };
     const incl_dirs = [_][]const u8{
         "ext/generated",

@@ -1,5 +1,7 @@
 .fibs/
 .vscode/
+__pycache__/
+*.pyc
 CMakeLists.txt
 CMakePresets.json
 zig-*/

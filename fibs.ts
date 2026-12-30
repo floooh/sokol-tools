@@ -215,7 +215,11 @@ export function build(b: Builder): void {
         t.addCompileDefinitions({
             TINT_BUILD_SPV_READER: '1',
             TINT_BUILD_WGSL_WRITER: '1',
+            // required by Dawn's src/utils headers in tint-extract
+            DAWN_HAVE_UTILS_BUILD_CONFIG: '1',
         });
+        // ...which also need either NDEBUG (release builds) or DAWN_ENABLE_ASSERTS
+        t.addCompileDefinitions({ defs: { DAWN_ENABLE_ASSERTS: '1' }, scope: 'public', buildMode: 'debug' });
         t.addDependencies(['SPIRV-Tools']);
         if (b.isMsvc()) {
             // structure was padded...
@@ -226,6 +230,8 @@ export function build(b: Builder): void {
             });
             // declaration of 'x' hides previous local declaration
             t.addCompileOptions({ opts: ['/wd4324'], scope: 'public' });
+            // Tint's headers use __VA_OPT__, which needs the standard conforming preprocessor
+            t.addCompileOptions({ opts: ['/Zc:preprocessor'], scope: 'public' });
         }
     });
 }
@@ -714,6 +720,7 @@ const spirv_cross_sources = [
 ]
 
 const tint_sources = [
+    // sync-tint-sources:begin
     'api/common/vertex_pulling_config.cc',
     'api/tint.cc',
     'lang/core/access.cc',
@@ -1134,4 +1141,5 @@ const tint_sources = [
     'utils/text/styled_text_theme.cc',
     'utils/text/styled_text.cc',
     'utils/text/unicode.cc',
+    // sync-tint-sources:end
 ];
